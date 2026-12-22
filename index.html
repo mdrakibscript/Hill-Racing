@@ -1271,6 +1271,12 @@
           driveAccel = -vt * 0.42;
         }
 
+        // Tire force is limited by the load on the contact patch.
+        // This reduces unrealistic full-throttle grip when a wheel is barely touching the ground.
+        const normalLoad = Math.max(0, fn);
+        const tractionLimit = Math.max(160, normalLoad * st.grip * 1.35);
+        driveAccel = clamp(driveAccel, -tractionLimit, tractionLimit);
+
         car.vx += contactNorm.tx * driveAccel * dt;
         car.vy += contactNorm.ty * driveAccel * dt;
 
