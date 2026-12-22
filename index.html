@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>পাহাড়ি দৌড় — Hill Climb 2D</title>
+<title>রোড রাশ — Trap Jumper 2D</title>
 <meta name="description" content="প্রাকৃতিক দৃশ্যের 2D অফ-রোড হিল ক্লাইম্ব রেসিং ওয়েব গেম" />
 <style>
   *, *::before, *::after {
@@ -649,8 +649,8 @@
   <!-- Start Overlay -->
   <div class="overlay" id="ov-start">
     <div class="panel">
-      <h1 class="title-main">পাহাড়ি দৌড়</h1>
-      <p class="title-sub">সবুজ আল্পাইন উপত্যকা, সোনালি রোদ ও বাস্তবসম্মত সাসপেনশন ফিজিক্স নিয়ে ছুটে চলুন অজানা পাহাড়ের পথে!</p>
+      <h1 class="title-main">রোড রাশ</h1>
+      <p class="title-sub">সমতল সোজা রাস্তায় ছুটুন, সামনে আসা ফাঁদ ও বাধা জাম্প করে এড়িয়ে যান!</p>
       <div class="btn-row">
         <button class="btn-primary" id="btn-play">▶ খেলা শুরু করুন</button>
         <button class="btn-secondary" id="btn-open-garage">🔧 গ্যারেজ</button>
@@ -933,6 +933,7 @@
   // Smooth natural alpine terrain in world coordinates (Y increases downward)
   const PIXELS_PER_METER = 18;
   function getTerrainY(x) {
+    return 520;
     if (x < -120) {
       // Gentle uphill barrier behind start line
       const back = (-120 - x);
@@ -996,6 +997,7 @@
   // ==================== WORLD ENTITIES (COINS, FUEL, PROPS) ====================
   let coins = [];
   let fuels = [];
+  let obstacles = [];
   let generatedToX = 0;
   let nextFuelX = 1650; // ~91m
   let particles = [];
@@ -1024,6 +1026,7 @@
   function populateWorldUpTo(targetX) {
     while (generatedToX < targetX) {
       const x = generatedToX;
+      if (x > 700 && hash1(x * 0.013) > 0.48 && !obstacles.some(o => Math.abs(o.x - x) < 360)) obstacles.push({ x: x + 120, type: hash1(x * 0.037) > 0.5 ? 'spikes' : 'crate', passed: false });
       // Place fuel cans reliably
       if (x >= nextFuelX) {
         const fy = getTerrainY(x) - 34;
@@ -1073,7 +1076,7 @@
   let gameOverReason = '';
   let headBonkTimer = 0;
 
-  const input = { gas: false, brake: false };
+  const input = { gas: false, brake: false, jump: false };
 
   function getVehicleStats() {
     const up = save.upgrades;
@@ -1097,6 +1100,7 @@
   function resetRun() {
     coins = [];
     fuels = [];
+    obstacles = [];
     particles = [];
     floatingTexts = [];
     generatedToX = 240;
@@ -1124,6 +1128,7 @@
       frontWY: startY + 34,
       fuel: 100,
       maxFuel: 100,
+      jumpCooldown: 0,
       airTime: 0,
       airAngleAccum: 0,
       wasAirborne: false,
@@ -1184,6 +1189,7 @@
     car.vy *= Math.pow(0.985, dt);
 
     const activeDrive = mode === 'playing' && car.fuel > 0;
+    car.jumpCooldown = Math.max(0, car.jumpCooldown - dt);
     const gas = activeDrive && input.gas;
     const brake = activeDrive && input.brake;
 
@@ -1327,6 +1333,10 @@
       }
     }
 
+    if (mode === 'playing' && input.jump && car.jumpCooldown <= 0 && groundedCount > 0) {
+      car.vy = -590; car.omega *= 0.35; car.jumpCooldown = 0.62; car.wasAirborne = true; car.airTime = 0;
+    }
+
     // Chassis bottom & roof ground collision check
     const roofWX = car.x + 12 * sin;
     const roofWY = car.y - 44 * cos;
@@ -1414,6 +1424,15 @@
     if (car.x < -80) {
       car.x = -80;
       if (car.vx < 0) car.vx = 0;
+    }
+
+    if (mode === 'playing') {
+      for (const o of obstacles) {
+        if (o.passed || Math.abs(car.x - o.x) > 38) continue;
+        if (car.y > getTerrainY(car.x) - 78) { o.passed = true; shake = 14; triggerGameOver('trap'); break; }
+        o.passed = true; runCoins += 10; save.coins += 10; persistSave();
+        addFloatingText(o.x, getTerrainY(o.x) - 95, '+10', '#86efac');
+      }
     }
 
     // Check head/roof collision when upside down
@@ -2070,6 +2089,22 @@
     }
   }
 
+  function drawObstacles(viewLeft, viewRight) {
+    for (const o of obstacles) {
+      if (o.passed || o.x < viewLeft - 80 || o.x > viewRight + 80) continue;
+      const y = getTerrainY(o.x); ctx.save(); ctx.translate(o.x, y);
+      if (o.type === 'spikes') {
+        ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+        for (let i=-2;i<=2;i++) { ctx.beginPath(); ctx.moveTo(i*13-8,0); ctx.lineTo(i*13,-34); ctx.lineTo(i*13+8,0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(-39,2,78,5);
+      } else {
+        const g=ctx.createLinearGradient(-24,-42,24,0); g.addColorStop(0,'#fbbf24'); g.addColorStop(1,'#92400e');
+        ctx.fillStyle=g; ctx.strokeStyle='#ffedd5'; ctx.lineWidth=2; ctx.beginPath(); ctx.roundRect(-25,-42,50,42,5); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   // ==================== COLLECTIBLES ====================
   function drawCollectibles(viewLeft, viewRight) {
     // Coins
@@ -2545,6 +2580,12 @@
   // ==================== INPUT BINDING ====================
   const btnGas = document.getElementById('btn-gas');
   const btnBrake = document.getElementById('btn-brake');
+  const btnJump = document.createElement('button');
+  btnJump.id = 'btn-jump'; btnJump.className = 'jump-btn'; btnJump.textContent = '⬆ জাম্প';
+  document.getElementById('hud-bottom').appendChild(btnJump);
+  btnJump.style.cssText = 'position:absolute;left:50%;bottom:90px;transform:translateX(-50%);width:82px;height:58px;border:2px solid #bae6fd;border-radius:16px;background:linear-gradient(#38bdf8,#0369a1);color:white;font-weight:900;pointer-events:auto;z-index:12;touch-action:none';
+  btnJump.addEventListener('pointerdown', e => { e.preventDefault(); sfx.unlock(); input.jump = true; });
+  ['pointerup','pointercancel','pointerleave'].forEach(t => btnJump.addEventListener(t, () => input.jump = false));
 
   function updatePedalVisuals() {
     btnGas.classList.toggle('pressed', input.gas);
@@ -2576,7 +2617,9 @@
       e.preventDefault(); sfx.unlock(); input.gas = true; updatePedalVisuals();
     } else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowDown' || e.code === 'KeyS') {
       e.preventDefault(); sfx.unlock(); input.brake = true; updatePedalVisuals();
-    } else if (e.code === 'Space' || e.code === 'Enter') {
+    } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      e.preventDefault(); input.jump = true;
+      if (mode === 'start' || mode === 'over') {
       if (mode === 'start' || mode === 'over') {
         e.preventDefault();
         startPlaying();
@@ -2588,6 +2631,7 @@
     }
   });
   window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') input.jump = false;
     if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowUp' || e.code === 'KeyW') {
       input.gas = false; updatePedalVisuals();
     } else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowDown' || e.code === 'KeyS') {
@@ -2704,6 +2748,7 @@
     const viewRight = camX + (vw * 0.75) / zoom;
 
     drawTerrain(viewLeft, viewRight, pal);
+    drawObstacles(viewLeft, viewRight);
     drawCollectibles(viewLeft, viewRight);
     drawVehicle(pal);
     updateAndDrawParticles(rawDt);
