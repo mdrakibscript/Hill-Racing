@@ -2615,17 +2615,13 @@
   bindPedal(btnBrake, 'brake');
 
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') {
       e.preventDefault(); sfx.unlock(); input.gas = true; updatePedalVisuals();
     } else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowDown' || e.code === 'KeyS') {
       e.preventDefault(); sfx.unlock(); input.brake = true; updatePedalVisuals();
     } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-      e.preventDefault(); input.jump = true;
-      if (mode === 'start' || mode === 'over') {
-      if (mode === 'start' || mode === 'over') {
-        e.preventDefault();
-        startPlaying();
-      }
+      e.preventDefault(); sfx.unlock(); input.jump = true;
+      if (mode === 'start' || mode === 'over') startPlaying();
     } else if (e.code === 'KeyR' && mode === 'playing') {
       startPlaying();
     } else if (e.code === 'KeyM') {
@@ -2634,7 +2630,7 @@
   });
   window.addEventListener('keyup', (e) => {
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') input.jump = false;
-    if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') {
       input.gas = false; updatePedalVisuals();
     } else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowDown' || e.code === 'KeyS') {
       input.brake = false; updatePedalVisuals();
