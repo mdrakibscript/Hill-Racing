@@ -2585,7 +2585,7 @@
   const btnJump = document.createElement('button');
   btnJump.id = 'btn-jump'; btnJump.className = 'jump-btn'; btnJump.textContent = '⬆ জাম্প';
   document.getElementById('hud-bottom').appendChild(btnJump);
-  btnJump.style.cssText = 'position:absolute;left:50%;bottom:90px;transform:translateX(-50%);width:82px;height:58px;border:2px solid #bae6fd;border-radius:16px;background:linear-gradient(#38bdf8,#0369a1);color:white;font-weight:900;pointer-events:auto;z-index:12;touch-action:none';
+  btnJump.style.cssText = 'position:absolute;right:0;left:auto;bottom:136px;transform:none;width:78px;height:70px;border:2px solid #bae6fd;border-radius:20px;background:linear-gradient(145deg,#38bdf8,#0369a1);color:white;font-size:15px;font-weight:900;box-shadow:0 6px 18px rgba(2,132,199,.4),inset 0 1px 0 rgba(255,255,255,.35);pointer-events:auto;z-index:12;touch-action:none';
   btnJump.addEventListener('pointerdown', e => { e.preventDefault(); sfx.unlock(); input.jump = true; });
   ['pointerup','pointercancel','pointerleave'].forEach(t => btnJump.addEventListener(t, () => input.jump = false));
 
